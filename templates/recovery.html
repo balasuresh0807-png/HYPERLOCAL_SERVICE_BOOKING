@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Password recovery{% endblock %}
+{% block content %}
+<section class="recovery-panel portal-form">
+  <a class="portal-link" href="{{ url_for('welcome') }}">← Back to portals</a>
+  <h1>{{ 'Set a new password' if reset else 'Reset your password' }}</h1>
+  <p>{{ 'Choose a password with at least 8 characters.' if reset else 'Enter your account email to receive a reset link.' }}</p>
+  <form method="post" class="portal-fields">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if reset %}<label>New password<input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+    <label>Confirm password<input type="password" name="confirm" minlength="8" required autocomplete="new-password"></label>
+    {% else %}<label>Email address<input name="email" type="email" required autocomplete="email"></label>{% endif %}
+    <button class="portal-submit">{{ 'Save password' if reset else 'Send reset link' }}</button>
+  </form>
+</section>
+{% endblock %}

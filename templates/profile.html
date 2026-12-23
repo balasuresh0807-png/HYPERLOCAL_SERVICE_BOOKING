@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Worker profile{% endblock %}
+{% block content %}
+<section class="section dashboard"><div class="dashboard-heading"><div><div class="eyebrow">YOUR LOCAL BUSINESS</div><h1>Edit your <em>profile.</em></h1><p class="muted">Keep your services and neighborhood up to date.</p></div><a class="button button-outline" href="{{ url_for('dashboard') }}">Back to dashboard</a></div>
+<div class="panel profile-panel"><form method="post" class="form-stack"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Name<input name="name" value="{{ g.user.name }}" maxlength="100" required></label>
+  <label>Location<input name="location" value="{{ g.user.location }}" maxlength="150" required></label>
+  <label>Phone<input name="phone" value="{{ g.user.phone }}" maxlength="30" type="tel"></label>
+  <label>Skills, separated by commas<input name="skills" value="{{ worker.skills }}" maxlength="300" required></label>
+  <label>Hourly rate (₹)<input name="rate" value="{{ worker.rate }}" type="number" min="0" max="100000" step="0.01" required></label>
+  <label>About your work<textarea name="bio" maxlength="500">{{ g.user.bio }}</textarea></label>
+  <label class="checkbox-label"><input type="checkbox" name="available" {{ 'checked' if worker.available else '' }}> Accept new bookings</label>
+  <button class="button button-dark">Save profile ↗</button>
+</form></div></section>
+{% endblock %}

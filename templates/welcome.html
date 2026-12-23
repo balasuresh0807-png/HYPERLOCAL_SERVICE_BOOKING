@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Choose your portal{% endblock %}
+{% block content %}
+<section class="portal-welcome">
+  <div class="portal-kicker">NEAR & NOW · ACCOUNT ACCESS</div>
+  <h1>Welcome! How would you like to continue?</h1>
+  <p>Choose your portal to get started.</p>
+  <div class="portal-cards">
+    {% for role,title,description,endpoint in [('customer','Customer Login','Find and book trusted services.','customer_login'),('worker','Worker Login','Manage your work and service requests.','worker_login')] %}
+    <a class="portal-card" href="{{ url_for(endpoint) }}">
+      <div class="portal-art {{ role }}">{% include 'portal_icon.html' %}</div>
+      <div><h2>{{ title }}</h2><p>{{ description }}</p></div><span class="portal-arrow">↗</span>
+    </a>
+    {% endfor %}
+  </div>
+  <a class="portal-link" href="{{ url_for('index') }}">Explore services ↗</a>
+</section>
+{% endblock %}

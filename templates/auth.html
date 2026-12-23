@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Register' if mode=='register' else 'Admin login' }}{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-aside"><span class="eyebrow">NEAR & NOW</span><h1>Good help is<br>closer than<br>you <em>think.</em></h1><p>Connect with your local service community.</p><div class="auth-doodle">✳</div></div>
+  <div class="auth-panel">
+    <div class="eyebrow">{{ 'WORKER ACCOUNT' if mode=='register' and initial_role=='worker' else 'CUSTOMER ACCOUNT' if mode=='register' else 'ADMIN ACCESS' }}</div>
+    <h2>{{ 'Register as a Worker' if mode=='register' and initial_role=='worker' else 'Create a Customer Account' if mode=='register' else 'Admin login' }}</h2>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {% if mode=='register' %}
+      <input type="hidden" name="role" value="{{ 'worker' if initial_role=='worker' else 'customer' }}">
+      <label>Your name<input name="name" required maxlength="100" placeholder="Jamie Rivera"></label>
+      {% endif %}
+      <label>Email address<input name="email" type="email" required placeholder="you@example.com"></label>
+      <label>Password<input name="password" type="password" required minlength="8" placeholder="At least 8 characters"></label>
+      {% if mode=='register' %}
+      <label>Phone number (optional)<input name="phone" type="tel" maxlength="30" placeholder="Registered mobile"></label>
+      {% if initial_role=='worker' %}
+      <label>Location<input name="location" required maxlength="150" placeholder="e.g. Pune, Maharashtra, PIN code" autocomplete="address-level2"></label>
+      <label>Skills <small>Separate skills with commas</small><input name="skills" required maxlength="300" placeholder="Plumbing, appliance repair"></label>
+      <label>Hourly rate (₹)<input name="rate" type="number" required min="0" max="100000" step="0.01" placeholder="450"></label>
+      <label>About your work<textarea name="bio" maxlength="500" placeholder="What should neighbors know about you?"></textarea></label>
+      {% endif %}{% endif %}
+      <button class="button button-dark button-full">{{ 'Create my account' if mode=='register' else 'Sign in' }} ↗</button>
+    </form>
+    <p class="auth-switch"><a href="{{ url_for('worker_login' if initial_role=='worker' else 'customer_login') if mode=='register' else url_for('welcome') }}">← Back to login</a></p>
+    {% if mode=='register' %}<p class="auth-switch"><a href="{{ url_for('register',role='customer' if initial_role=='worker' else 'worker') }}">Register as {{ 'customer' if initial_role=='worker' else 'worker' }} ↗</a></p>{% endif %}
+  </div>
+</section>
+{% endblock %}

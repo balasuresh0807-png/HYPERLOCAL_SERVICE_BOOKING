@@ -1,0 +1,13 @@
+<svg viewBox="0 0 180 120" role="img" aria-label="{{ 'Home services' if role=='customer' else 'Worker tools' }}" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="90" cy="60" r="53" fill="currentColor" opacity=".12"/>
+  {% if role=='customer' %}
+  <path d="M44 62 90 25l46 37" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M55 60v39h70V60L90 32Z" fill="#fff" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M81 99V72h18v27M64 63h12v12H64Z" fill="#b8d6ff" stroke="currentColor" stroke-width="3"/>
+  {% else %}
+  <rect x="43" y="50" width="94" height="50" rx="9" fill="#fff" stroke="currentColor" stroke-width="5"/>
+  <path d="M72 50V38h36v12M44 72h92" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="82" y="65" width="16" height="14" rx="3" fill="#b8d6ff" stroke="currentColor" stroke-width="3"/>
+  {% endif %}
+  <path d="m145 25 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="currentColor" opacity=".65"/>
+</svg>
