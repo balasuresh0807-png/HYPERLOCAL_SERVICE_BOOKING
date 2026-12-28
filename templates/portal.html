@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}{{ role|capitalize }} login{% endblock %}
+{% block content %}
+<section class="portal-layout">
+  <aside class="portal-visual {{ role }}">
+    <span class="portal-kicker">NEAR & NOW</span>
+    <div class="portal-illustration">{% include 'portal_icon.html' %}</div>
+    <h2>{{ 'Find help close to home.' if role=='customer' else 'Your work, organized.' }}</h2>
+    <p>{{ 'Discover local professionals and manage your bookings.' if role=='customer' else 'Manage requests, availability and conversations.' }}</p>
+  </aside>
+  <div class="portal-form">
+    <a class="portal-link" href="{{ url_for('welcome') }}">← Choose a portal</a>
+    <h1>Welcome Back, {{ role|capitalize }}!</h1>
+    <p>{{ 'Login to discover and book services.' if role=='customer' else 'Login to manage your jobs and earnings.' }}</p>
+    <form method="post" class="portal-fields">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Email or mobile number<input name="email" autocomplete="username" required placeholder="Enter email or registered mobile"></label>
+      <label>Password<span class="password-field"><input name="password" type="password" autocomplete="current-password" required placeholder="Enter password"><button type="button" data-toggle-password aria-label="Show password">Show</button></span></label>
+      {% if role=='customer' %}<label>Home address (optional)<input name="address" autocomplete="street-address" maxlength="300" placeholder="House number, street, city, PIN code"></label>{% endif %}
+      <div class="portal-options"><label><input type="checkbox" name="remember"> Remember me</label><a href="{{ url_for('forgot_password') }}">Forgot password?</a></div>
+      <button class="portal-submit">{{ 'Login' if role=='customer' else 'Worker Login' }} ↗</button>
+    </form>
+    {% if role=='customer' %}<div class="portal-divider">or</div>
+      {% if google_enabled %}<a class="google-button" href="{{ url_for('google_start') }}"><b>G</b> Continue with Google</a>
+      {% else %}<button class="google-button" disabled title="Google credentials are not configured"><b>G</b> Continue with Google</button><p class="portal-note">Google sign-in requires administrator configuration.</p>{% endif %}
+    {% endif %}
+    <p class="portal-register">{{ 'New customer?' if role=='customer' else 'New worker?' }} <a href="{{ url_for('register',role=role) }}">{{ 'Create an Account' if role=='customer' else 'Register as a Worker' }}</a></p>
+    <a class="portal-link" href="{{ url_for('worker_login' if role=='customer' else 'customer_login') }}">Switch to {{ 'worker' if role=='customer' else 'customer' }} login →</a>
+  </div>
+</section>
+{% endblock %}

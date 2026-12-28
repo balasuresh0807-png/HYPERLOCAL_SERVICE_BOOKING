@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}My dashboard{% endblock %}
+{% block content %}
+<section class="dashboard section">
+  <div class="dashboard-heading">
+    <div><div class="eyebrow">{{ 'YOUR LOCAL BUSINESS' if kind=='worker' else 'YOUR NEIGHBORHOOD, AT A GLANCE' }}</div>
+      <h1>{{ 'Good to see you, ' if kind=='worker' else 'Welcome back, ' }}<em>{{ g.user.name.split(' ')[0] }}.</em></h1>
+      <p class="muted">Manage your bookings and conversations in one place.</p></div>
+    {% if kind=='worker' %}<a class="button button-dark" href="{{ url_for('profile') }}">Edit worker profile ↗</a>
+    {% else %}<a class="button button-dark" href="{{ url_for('index') }}#pros">Find a local pro ↗</a>{% endif %}
+  </div>
+  {% if kind=='worker' %}
+  <div class="panel"><div class="eyebrow">COMPLETED WORK</div><h2>Estimated earnings</h2><p>₹{{ "%.2f"|format(earnings) }}</p></div>
+  <section class="panel availability-panel">
+    <div class="eyebrow">YOUR SCHEDULE</div><h2>Availability calendar</h2>
+    <div class="calendar-nav"><a href="{{ url_for('dashboard',month=previous) }}">← Previous</a><strong>{{ month_start.strftime('%B %Y') }}</strong><a href="{{ url_for('dashboard',month=following) }}">Next →</a></div>
+    <div class="calendar-grid">
+      {% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="calendar-label">{{ day }}</div>{% endfor %}
+      {% for week in weeks %}{% for day in week %}<div class="calendar-day {{ 'outside' if day.month!=month_start.month else '' }}">
+        <strong>{{ day.day }}</strong>
+        {% for s in slots if s.day==day.isoformat() %}<form method="post" action="{{ url_for('remove_availability',slot_id=s.id) }}" class="calendar-slot"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><span>{{ s.start_time }}–{{ s.end_time }}</span><button title="Remove availability" aria-label="Remove availability">×</button></form>{% endfor %}
+      </div>{% endfor %}{% endfor %}
+    </div>
+    <form action="{{ url_for('add_availability') }}" method="post" class="availability-form"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Date<input type="date" name="day" min="{{ today }}" required></label>
+      <label>From<input type="time" name="start_time" required></label>
+      <label>To<input type="time" name="end_time" required></label>
+      <button class="button button-dark">Add time ↗</button>
+    </form>
+  </section>
+  {% endif %}
+  <div class="eyebrow booking-label">{{ 'YOUR UPCOMING WORK' if kind=='worker' else 'YOUR BOOKINGS' }}</div>
+  <div class="booking-list">
+    {% for b in bookings %}<article class="booking-card">
+      <div class="booking-date"><strong>{{ b.service_date[8:10] }}</strong><span>{{ b.service_date[5:7] }}/{{ b.service_date[:4] }}</span></div>
+      <div class="booking-main"><div class="booking-title"><h3>{{ b.category }}</h3><span class="status status-{{ b.status }}">{{ b.status }}</span></div>
+        <p>{{ b.customer_name if kind=='worker' else 'with ' ~ b.worker_name }} · {{ b.service_time }} · {{ b.address }}</p>
+        <p class="booking-details">{{ b.details }}</p><p>Estimated cost ₹{{ '%.2f'|format(b.hourly_rate*b.duration_hours) }} · {{ b.duration_hours }} hours</p>
+        {% if kind=='customer' and codes.get(b.id) %}<div class="otp-box">Completion code <strong>{{ codes[b.id] }}</strong><small>Share this code with your worker after the service is finished. Refresh to check for new codes.</small></div>{% endif %}
+        <div class="booking-actions">
+          <button class="button button-outline button-small" data-chat-booking="{{ b.id }}">Message {{ 'customer' if kind=='worker' else 'pro' }} ↗</button>
+          {% if kind=='worker' and b.status=='pending' %}
+            {% for status,label in [('confirmed','Accept'),('declined','Decline')] %}<form method="post" action="{{ url_for('booking_status',booking_id=b.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="status" value="{{ status }}"><button class="button button-outline button-small">{{ label }}</button></form>{% endfor %}
+          {% elif kind=='worker' and b.status=='confirmed' %}
+            <form method="post" action="{{ url_for('request_completion',booking_id=b.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button button-outline button-small">Request completion code</button></form>
+            <form method="post" action="{{ url_for('verify_completion',booking_id=b.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input name="code" placeholder="6 digit code" pattern="[0-9]{6}" maxlength="6" required><button class="button button-dark button-small">Verify & complete</button></form>
+          {% elif kind=='customer' and b.status=='completed' %}
+            <form class="review-form" method="post" action="{{ url_for('review',booking_id=b.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><select name="rating" required><option value="">Rate</option>{% for n in [5,4,3,2,1] %}<option value="{{ n }}">{{ n }} stars</option>{% endfor %}</select><input name="comment" placeholder="Your review" maxlength="1000"><button class="button button-dark button-small">Leave review</button></form>
+          {% elif kind=='customer' and b.status in ['pending','confirmed'] %}
+            <form method="post" action="{{ url_for('booking_status',booking_id=b.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="status" value="cancelled"><button class="button button-outline button-small">Cancel</button></form>
+          {% endif %}
+          {% if kind=='customer' and b.status in ['declined','cancelled'] %}<a class="button button-outline button-small" href="{{ url_for('index',category=b.category,location=b.worker_location,day=b.service_date,time=b.service_time,exclude=b.worker_id) }}#pros">Find alternatives ↗</a>{% endif %}
+        </div>
+      </div>
+    </article>{% else %}<div class="empty-state"><span>✳</span><h3>No bookings yet</h3><p>Your bookings will appear here.</p></div>{% endfor %}
+  </div>
+</section>
+<div class="modal-backdrop" id="chat-modal"><div class="modal chat-modal"><button class="modal-close" data-close>×</button><div class="eyebrow">BOOKING CHAT</div><h2>Conversation</h2><div id="chat-messages" class="chat-messages"></div><form id="chat-form"><input name="body" maxlength="1000" placeholder="Write a message…" required><button class="button button-dark">Send ↗</button></form></div></div>
+{% endblock %}
+{% block scripts %}<script>window.APP_USER_ID={{ g.user.id }};</script>{% endblock %}
