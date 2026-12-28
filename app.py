@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import math
 import secrets
+import shutil
 import smtplib
 import json
 import urllib.request
@@ -21,9 +22,13 @@ from flask_babel import Babel
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
-app.config.update(SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32), DATABASE=os.path.join(app.root_path, "instance", "hyperlocal.db"))
+app.config.update(SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32), DATABASE=os.environ.get('DATABASE_PATH') or os.path.join(app.root_path, "instance", "hyperlocal.db"))
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', MAX_CONTENT_LENGTH=64 * 1024)
 app.config['PERMANENT_SESSION_LIFETIME']=timedelta(days=30)
+if os.environ.get('USE_DEMO_DATABASE')=='1' and not os.path.exists(app.config['DATABASE']):
+    demo_path=os.path.join(app.root_path,'database','demo.sqlite3')
+    os.makedirs(os.path.dirname(os.path.abspath(app.config['DATABASE'])),exist_ok=True)
+    shutil.copyfile(demo_path,app.config['DATABASE'])
 app.config['BABEL_DEFAULT_LOCALE']='en'
 app.config['LANGUAGES']=list(LANGUAGES)
 

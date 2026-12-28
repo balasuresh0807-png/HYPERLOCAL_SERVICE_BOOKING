@@ -1,5 +1,21 @@
 # Hyperlocal Service Booking and Smart Worker Recommendation with Real-Time Chat
 
+## Shared demo database
+
+For a hosted demo, set `USE_DEMO_DATABASE=1` in your hosting environment before the first startup. Flask copies `database/demo.sqlite3` to the configured database path only if that file does not exist. Use a persistent disk for `DATABASE_PATH` when the host supports it. For an existing deployment, run `python seed_workers.py` in the same environment and against the same database as the web process to add missing sample workers. This preserves existing records.
+
+The demo database includes a default local administrator account. Use a separate database and configure your administrator credentials for a public production deployment.
+
+`database/demo.sqlite3` contains the schema and seven sample workers. The local `instance/` folder remains ignored because it may contain private account and booking records. The demo database can be regenerated with `python create_demo_database.py` when the destination does not already exist.
+
+To use the demo in PowerShell, copy it to a new local database before starting Flask. If `instance/hyperlocal.db` already exists, keep it or back it up first.
+
+```powershell
+New-Item -ItemType Directory -Force instance
+Copy-Item database/demo.sqlite3 instance/hyperlocal.db
+python app.py
+```
+
 ## Login portals
 
 ## Homepage languages
