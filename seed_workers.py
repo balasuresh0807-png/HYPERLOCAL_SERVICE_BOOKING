@@ -13,6 +13,18 @@ WORKERS = [
 ]
 DETAILS={'Bala':(5,'ITI Plumbing'), 'Sarathi':(6,'ITI Electrical'),
          'Ram':(3,'Housekeeping training'), 'Mano':(4,'ITI Carpentry')}
+BIOS={
+    'Bala':'Plumbing professional based in Tamil Nadu, available for household plumbing services.',
+    'Sarathi':'Electrical services professional based in Tamil Nadu.',
+    'Dharan':'Local service worker based in Tamil Nadu. Service details are being updated.',
+    'Abi':'Appliance repair professional based in Tamil Nadu.',
+    'Dharshine':'Local service worker based in Tamil Nadu. Service details are being updated.',
+    'Mano':'Carpentry professional based in Tamil Nadu.',
+    'Karthi':'Local service worker based in Tamil Nadu. Service details are being updated.',
+    'Ram':'Cleaning services professional available for household cleaning requests.',
+    'Pradeep':'Painting professional with 5 years of experience.',
+    'Roshan':'Gardening professional with 2 years of experience.',
+}
 
 if __name__ == '__main__':
     with app.app_context():
@@ -51,4 +63,24 @@ if __name__ == '__main__':
             conn.execute('INSERT INTO worker_profiles(user_id,skills,category,experience,rate,available) VALUES(?,?,?,?,?,0)',
                          (cur.lastrowid,category,category,experience,rate))
             print('Added',name)
+        for name in ('Dharan','Dharshine','Karthi'):
+            email=name.lower()+'@example.test'
+            if not conn.execute('SELECT id FROM users WHERE email=?',(email,)).fetchone():
+                cur=conn.execute("INSERT INTO users(name,email,password,role,location) VALUES(?,?,?,'worker',?)",
+                                 (name,email,generate_password_hash(secrets.token_urlsafe(32)),'Tamil Nadu, India'))
+                conn.execute('INSERT INTO worker_profiles(user_id,skills,category,rate,available) VALUES(?,?,?,0,0)',
+                             (cur.lastrowid,'',''))
+                print('Added',name)
+        for name,bio in BIOS.items():
+            conn.execute("UPDATE users SET bio=? WHERE email=? AND role='worker'",(bio,name.lower()+'@example.test'))
+        for name in ('Bala','Sarathi','Dharan','Abi','Dharshine','Mano','Karthi'):
+            conn.execute("UPDATE users SET location=? WHERE email=? AND role='worker'",
+                         ('Tamil Nadu, India',name.lower()+'@example.test'))
+        conn.execute("UPDATE worker_profiles SET rate=450 WHERE user_id=(SELECT id FROM users WHERE email='pradeep@example.test' AND role='worker')")
+        for name,rate in [('Dharan',450),('Dharshine',500),('Karthi',400)]:
+            conn.execute("UPDATE worker_profiles SET rate=? WHERE user_id=(SELECT id FROM users WHERE email=? AND role='worker')",
+                         (rate,name.lower()+'@example.test'))
+        for name in ('Ram','Pradeep','Roshan'):
+            conn.execute("UPDATE users SET location=? WHERE email=? AND role='worker'",
+                         ('Tamil Nadu, India',name.lower()+'@example.test'))
         conn.commit()

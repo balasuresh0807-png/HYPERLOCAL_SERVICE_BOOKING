@@ -2,11 +2,11 @@
 
 ## Shared demo database
 
-For a hosted demo, set `USE_DEMO_DATABASE=1` in your hosting environment before the first startup. Flask copies `database/demo.sqlite3` to the configured database path only if that file does not exist. Use a persistent disk for `DATABASE_PATH` when the host supports it. For an existing deployment, run `python seed_workers.py` in the same environment and against the same database as the web process to add missing sample workers. This preserves existing records.
+For a hosted demo, set `USE_DEMO_DATABASE=1` in your hosting environment and redeploy. Flask copies `database/demo.sqlite3` if the database does not exist, then refreshes the named sample worker profiles on startup. Existing bookings and other accounts are retained. Changes to sample profiles are overwritten on restart while this setting is enabled. Use a persistent disk for `DATABASE_PATH` when supported.
 
 The demo database includes a default local administrator account. Use a separate database and configure your administrator credentials for a public production deployment.
 
-`database/demo.sqlite3` contains the schema and seven sample workers. The local `instance/` folder remains ignored because it may contain private account and booking records. The demo database can be regenerated with `python create_demo_database.py` when the destination does not already exist.
+`database/demo.sqlite3` contains the schema and ten sample workers. The local `instance/` folder remains ignored because it may contain private account and booking records. The demo database can be regenerated with `python create_demo_database.py` when the destination does not already exist.
 
 To use the demo in PowerShell, copy it to a new local database before starting Flask. If `instance/hyperlocal.db` already exists, keep it or back it up first.
 
@@ -20,7 +20,7 @@ python app.py
 
 ## Homepage languages
 
-To populate the sample worker listings, run `python seed_workers.py` after installing dependencies. This adds Bala, Sarathi, Ram, Mano, Pradeep, Roshan, and Abi without duplicating existing demo records. Their example data is intended for local demonstrations.
+To populate the sample worker listings, run `python seed_workers.py` after installing dependencies. This adds Bala, Sarathi, Ram, Mano, Pradeep, Roshan, Abi, Dharan, Dharshine, and Karthi without duplicating existing demo records. Their example data is intended for local demonstrations.
 
 Use the Language menu to choose English, Tamil, Hindi, or Malayalam. Flask-Babel selects the locale from the session or browser preferences. Homepage and navigation translations are in `translations.py`. Other screens retain English text where translations have not been added.
 

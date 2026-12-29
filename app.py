@@ -521,6 +521,42 @@ def forbidden(_): return render_template('error.html',code=403,message='You do n
 @app.errorhandler(404)
 def not_found(_): return render_template('error.html',code=404,message='We could not find that page.'),404
 
-with app.app_context(): init_db()
+def sync_demo_workers():
+    """Refresh only the named sample profiles when the host opts in."""
+    demo_path=os.path.join(app.root_path,'database','demo.sqlite3')
+    if not os.path.isfile(demo_path) or os.path.abspath(demo_path)==os.path.abspath(app.config['DATABASE']): return
+    source=sqlite3.connect(f'file:{demo_path.replace(chr(92), "/")}?mode=ro',uri=True)
+    source.row_factory=sqlite3.Row
+    try:
+        rows=source.execute('''SELECT u.id source_id,u.name,u.email,u.password,u.phone,u.location,u.bio,
+          p.skills,p.rate,p.available,p.category,p.experience,p.qualification,p.profile_photo
+          FROM users u JOIN worker_profiles p ON p.user_id=u.id WHERE u.role='worker' ''').fetchall()
+        allowed={name+'@example.test' for name in ('bala','sarathi','ram','mano','pradeep','roshan','abi','dharan','dharshine','karthi')}
+        conn=db()
+        for row in rows:
+            if row['email'] not in allowed: continue
+            existing=conn.execute('SELECT id,role FROM users WHERE email=?',(row['email'],)).fetchone()
+            if existing and existing['role']!='worker': continue
+            if existing:
+                worker_id=existing['id']
+                conn.execute('UPDATE users SET name=?,location=?,bio=? WHERE id=?',(row['name'],row['location'],row['bio'],worker_id))
+            else:
+                cur=conn.execute("INSERT INTO users(name,email,password,role,phone,location,bio) VALUES(?,?,?,'worker',?,?,?)",
+                                 (row['name'],row['email'],row['password'],row['phone'],row['location'],row['bio']))
+                worker_id=cur.lastrowid
+                for slot in source.execute('SELECT day,start_time,end_time FROM availability WHERE worker_id=? AND day>=?',(row['source_id'],date.today().isoformat())):
+                    conn.execute('INSERT INTO availability(worker_id,day,start_time,end_time) VALUES(?,?,?,?)',
+                                 (worker_id,slot['day'],slot['start_time'],slot['end_time']))
+            conn.execute('''INSERT INTO worker_profiles(user_id,skills,rate,available,category,experience,qualification,profile_photo)
+              VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET skills=excluded.skills,rate=excluded.rate,
+              available=excluded.available,category=excluded.category,experience=excluded.experience,
+              qualification=excluded.qualification,profile_photo=excluded.profile_photo''',
+              (worker_id,row['skills'],row['rate'],row['available'],row['category'],row['experience'],row['qualification'],row['profile_photo']))
+        conn.commit()
+    finally: source.close()
+
+with app.app_context():
+    init_db()
+    if os.environ.get('USE_DEMO_DATABASE')=='1': sync_demo_workers()
 
 if __name__=='__main__': app.run(debug=os.environ.get('FLASK_DEBUG')=='1')
