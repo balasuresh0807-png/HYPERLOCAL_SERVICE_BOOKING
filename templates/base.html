@@ -1,1 +1,71 @@
-<!doctype html><html lang="{{ language }}"><head><meta name="csrf-token" content="{{ csrf_token }}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f6f2"><title>{% block title %}Near & Now{% endblock %} · Near & Now</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='portals.css') }}"></head><body><header class="topbar"><a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">n</span><span>near<span class="brand-accent">&</span>now</span></a><nav><label class="language-picker">{{ t('Language') }} <select aria-label="{{ t('Language') }}" onchange="window.location.href=this.value">{% for code,label in languages.items() %}<option value="{{ url_for('set_language',lang=code,next=request.full_path) }}" {{ 'selected' if language==code else '' }}>{{ label }}</option>{% endfor %}</select></label><a href="{{ url_for('index') }}#services">{{ t('Explore') }}</a>{% if g.user %}<a href="{{ url_for('dashboard') }}">{{ t('My dashboard') }}</a>{% if g.user.role=='admin' %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}<span class="nav-user">{{ g.user.name.split(' ')[0] }}</span><form action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-button">Log out ↗</button></form>{% else %}<a href="{{ url_for('customer_login') }}">{{ t('Customer login') }}</a><a href="{{ url_for('worker_login') }}">{{ t('Worker login') }}</a><a href="{{ url_for('login') }}">Admin</a><a class="nav-cta" href="{{ url_for('register') }}">{{ t('Get started') }} <span>↗</span></a>{% endif %}</nav></header>{% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-wrap">{% for category,message in messages %}<div class="flash {{ category }}">{{ message }}<button onclick="this.parentElement.remove()">×</button></div>{% endfor %}</div>{% endif %}{% endwith %}<main>{% block content %}{% endblock %}</main><footer><a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">n</span><span>near<span class="brand-accent">&</span>now</span></a><span>Good work, right around the corner.</span><span>© 2025 Near & Now</span></footer><script src="{{ url_for('static',filename='app.js') }}"></script>{% block scripts %}{% endblock %}</body></html>
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="{% block theme_color %}#f7f6f2{% endblock %}">
+  <title>{% block title %}near&amp;now{% endblock %} · near&amp;now</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  {% block fonts %}
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  {% endblock %}
+  {% block base_css %}
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
+  {% endblock %}
+  {% block extra_css %}
+  <link rel="stylesheet" href="{{ url_for('static',filename='portals.css') }}">
+  {% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% block header %}
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">n</span><span>near<span class="brand-accent">&amp;</span>now</span></a>
+    <nav>
+      <label class="language-picker">{{ t('Language') }}
+        <select aria-label="{{ t('Language') }}" onchange="window.location.href=this.value">
+          {% for code,label in languages.items() %}
+          <option value="{{ url_for('set_language',lang=code,next=request.full_path) }}" {{ 'selected' if language==code else '' }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <a href="{{ url_for('index') }}#services">{{ t('Explore') }}</a>
+      {% if g.user %}
+        <a href="{{ url_for('dashboard') }}">{{ t('My dashboard') }}</a>
+        {% if g.user.role=='admin' %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
+        <span class="nav-user">{{ g.user.name.split(' ')[0] }}</span>
+        <form action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="text-button">Log out ↗</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('customer_login') }}">{{ t('Customer login') }}</a>
+        <a href="{{ url_for('worker_login') }}">{{ t('Worker login') }}</a>
+        <a href="{{ url_for('login') }}">Admin</a>
+        <a class="nav-cta" href="{{ url_for('register') }}">{{ t('Get started') }} <span>↗</span></a>
+      {% endif %}
+    </nav>
+  </header>
+  {% endblock %}
+  {% with messages=get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-wrap">
+        {% for category,message in messages %}
+          <div class="flash {{ category }}">{{ message }}<button type="button" onclick="this.parentElement.remove()" aria-label="Close message">×</button></div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  <main>{% block content %}{% endblock %}</main>
+  {% block footer %}
+  <footer>
+    <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">n</span><span>near<span class="brand-accent">&amp;</span>now</span></a>
+    <span>Good work, right around the corner.</span>
+    <span>© 2026 near&amp;now</span>
+  </footer>
+  {% endblock %}
+  <script src="{{ url_for('static',filename='app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

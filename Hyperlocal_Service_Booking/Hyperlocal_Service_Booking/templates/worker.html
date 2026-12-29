@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}{{ worker.name }}{% endblock %}
+{% block content %}
+<section class="section dashboard"><div class="dashboard-heading"><div><div class="eyebrow">LOCAL PROFESSIONAL</div><h1>{{ worker.name }}</h1><p class="muted">⌖ {{ worker.location or 'Location not provided' }} · ★ {{ '%.1f'|format(worker.rating) }} ({{ worker.review_count }} reviews)</p></div>
+<a class="button button-dark" href="{{ url_for('index',location=worker.location) }}#pros">Browse local pros ↗</a></div>
+<div class="panel"><h2>About this pro</h2><p>{{ worker.bio or 'Local service professional.' }}</p><div class="skill-tags">{% for skill in worker.skills.split(',') %}<span>{{ skill.strip() }}</span>{% endfor %}</div><p>Hourly rate ₹{{ '%.2f'|format(worker.rate) }}</p></div>
+<div class="panel"><h2>Published availability</h2><div class="slot-list">{% for s in slots %}<span>{{ s.day }} · {{ s.start_time }}–{{ s.end_time }}</span>{% else %}<p class="muted">No upcoming slots published.</p>{% endfor %}</div></div>
+<div class="panel"><h2>Customer reviews</h2>{% for r in reviews %}<article class="review-item"><strong>★ {{ r.rating }}/5 · {{ r.name }}</strong><p>{{ r.comment }}</p></article>{% else %}<p class="muted">No reviews yet.</p>{% endfor %}</div></section>
+{% endblock %}

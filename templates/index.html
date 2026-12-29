@@ -1,8 +1,508 @@
-{% extends 'base.html' %}{% block title %}Find trusted local help{% endblock %}{% block content %}<section class="hero"><div class="hero-copy"><div class="eyebrow"><span class="live-dot"></span> GOOD PEOPLE. CLOSE BY.</div><h1>Your to-do list<br>just met its <em>match.</em></h1><p>Book skilled local pros for the little fixes and big projects. Great work, right in your neighborhood.</p><form class="search-box" action="{{ url_for('index') }}" method="get"><label><span>WHAT DO YOU NEED?</span><select name="category"><option value="">{{ t('All services') }}</option>{% for c in categories %}<option value="{{ c }}" {{ 'selected' if selected_category==c else '' }}>{{ c }}</option>{% endfor %}</select></label><i></i><label><span>{{ t('Your neighborhood') }}</span><input name="location" value="{{ location }}" placeholder="e.g. Brooklyn, NY"></label><button type="submit" aria-label="Search">↗</button></form><div class="proof"><div class="avatar-stack"><b>J</b><b>M</b><b>A</b><b>+</b></div><span><strong>Local talent, trusted</strong><br>by your neighbors</span><span class="proof-stars">★★★★★</span></div></div><div class="hero-art"><div class="art-sun"></div><div class="art-house"><div class="roof"></div><div class="house-body"><div class="window"></div><div class="door"></div><div class="house-label">HOME SWEET HOME</div></div><div class="bush bush-a"></div><div class="bush bush-b"></div></div><div class="art-person"><div class="person-head"></div><div class="person-body"></div><div class="toolbox">✳</div></div><div class="art-note note-rating"><span>★★★★★</span><br><strong>Neighbor-approved</strong></div><div class="art-note note-distance"><span class="pin">⌖</span><strong>Right around<br>the corner</strong></div><div class="scribble">✳</div><div class="art-caption">Your neighborhood<br>is full of good hands.</div></div></section><section class="trust-strip"><span>THE LOCAL FAVORITES</span><b>🛠 Plumbing</b><b>⌁ Electrical</b><b>✧ Home cleaning</b><b>◫ Painting</b><b>⌂ Carpentry</b></section><section class="services section" id="services"><div class="section-heading"><div><div class="eyebrow">A LITTLE HELP GOES A LONG WAY</div><h2>{{ t('What can we help with?') }}</h2></div><span class="section-side">Good things happen when<br>neighbors help neighbors.</span></div><div class="category-grid">{% for c in categories %}<a class="category-card" href="{{ url_for('index',category=c,location=location) }}"><span class="cat-icon">{{ {'Plumbing':'⌁','Electrical':'ϟ','Cleaning':'✧','Painting':'◉','Carpentry':'⌂','Appliance Repair':'◫','Gardening':'❋','Moving':'↗'}[c] }}</span><span>{{ c }}</span><b>↗</b></a>{% endfor %}</div></section><section class="workers-section" id="pros"><div class="section"><div class="section-heading"><div><div class="eyebrow">THE GOOD HANDS NEAR YOU</div><h2>{% if selected_category %}{{ selected_category }} pros{% else %}{{ t('Meet your neighbors.') }}{% endif %}</h2></div><span class="section-side">Skilled, friendly, and ready to help.</span></div><form class="availability-search" method="get" action="{{ url_for('index') }}#pros">
-<input type="hidden" name="category" value="{{ selected_category }}"><input type="hidden" name="location" value="{{ location }}">
-<label>Available on <input type="date" name="day" value="{{ selected_day }}" min="{{ today }}" required></label>
-<label>At <input type="time" name="time" value="{{ selected_time }}" required></label>
-<button class="button button-outline">Find available pros</button>
-{% if selected_day %}<a href="{{ url_for('index',category=selected_category,location=location) }}#pros">Clear time filter</a>{% endif %}
-</form>
-{% if workers %}<div class="worker-grid">{% for w in workers %}<article class="worker-card"><div class="worker-top"><div class="worker-avatar avatar-{{ loop.index0 % 5 }}">{{ w.name[0]|upper }}</div><div><h3><a href="{{ url_for('worker_detail',worker_id=w.id) }}">{{ w.name }}</a></h3><span class="worker-location">⌖ {{ w.location or 'Local neighborhood' }}</span></div><span class="availability {{ 'available' if w.available and w.has_slots else '' }}">{{ 'Available' if w.available and w.has_slots else 'No slots' }}</span></div><p>{{ w.bio or ('Friendly local professional specializing in ' ~ w.skills ~ '.') }}</p><div class="skill-tags">{% for skill in w.skills.split(',')[:3] %}<span>{{ skill.strip() }}</span>{% endfor %}</div><div class="worker-meta"><span>★ <strong>{{ '%.1f'|format(w.rating) }}</strong> <small>({{ w.review_count }})</small></span><span class="rate">₹{{ '%.0f'|format(w.rate) }}<small>/hr</small></span></div>{% if g.user and g.user.role=='customer' %}<button class="button button-dark button-full" data-book-worker="{{ w.id }}" data-worker-name="{{ w.name }}" data-skills="{{ w.skills }}" data-rate="{{ w.rate }}" data-category="{{ selected_category }}">Book {{ w.name.split(' ')[0] }} <span>↗</span></button>{% elif not g.user %}<a class="button button-dark button-full" href="{{ url_for('customer_login') }}">Book this pro <span>↗</span></a>{% else %}<a class="button button-outline button-full" href="{{ url_for('dashboard') }}">View dashboard <span>↗</span></a>{% endif %}</article>{% endfor %}</div>{% else %}<div class="empty-state"><span>✳</span><h3>No pros found just yet</h3><p>Try another service or neighborhood. New local pros join every week.</p><a class="button button-outline" href="{{ url_for('index') }}">See all pros ↗</a></div>{% endif %}<div class="join-banner"><div><span class="eyebrow">GOOD AT WHAT YOU DO?</span><h3>Make your skills the<br>neighborhood <em>favorite.</em></h3></div><a class="button button-light" href="{{ url_for('register',role='worker') }}">Join as a local pro <span>↗</span></a><span class="banner-star">✳</span></div></div></section><div class="modal-backdrop" id="book-modal"><div class="modal"><button class="modal-close" data-close>×</button><div class="eyebrow">LET'S GET IT ON THE CALENDAR</div><h2>Book <em id="modal-worker">your pro</em></h2><p class="muted">Pick an open time and tell them a little about the job.</p><form id="booking-form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Service category<select name="category" id="booking-category" required></select></label><label>Published slots<select id="published-slots"><option value="">Choose an open slot</option></select></label><label>Job details<textarea name="details" required maxlength="1000" placeholder="What needs a hand?"></textarea></label><div class="form-row"><label>Date<input type="date" name="service_date" min="{{ today if today else '' }}" required></label><label>Start time<input type="time" name="service_time" required></label></div><label>Estimated duration (hours)<input name="duration_hours" type="number" min="0.5" max="12" step="0.5" value="1" required></label><div class="estimate-box" id="cost-estimate" aria-live="polite"></div><label>Service address<input name="address" required maxlength="300" placeholder="Street, city" value="{{ g.user.location if g.user and g.user.role=='customer' else '' }}"></label><button class="button button-dark button-full">Request booking <span>↗</span></button></form></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Trusted Local Home Services{% endblock %}
+{% block theme_color %}#FAF6F0{% endblock %}
+{% block body_class %}nn-body{% endblock %}
+{% block fonts %}
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+{% endblock %}
+{% block base_css %}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
+{% endblock %}
+
+{% block header %}
+<header class="nn-header">
+  <div class="nn-container nn-nav-wrap">
+    <a class="nn-logo" href="{{ url_for('index') }}" aria-label="near&amp;now home">
+      <span class="nn-logo-mark" aria-hidden="true">n</span>
+      <span class="nn-logo-text">near&amp;now</span>
+    </a>
+
+    <button class="nn-menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nn-main-nav" id="nn-menu-toggle">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M4 7h16M4 12h16M4 17h16"/>
+      </svg>
+    </button>
+
+    <nav class="nn-nav" id="nn-main-nav" aria-label="Primary">
+      <a class="nn-nav-link" href="#services">Explore Services</a>
+      <a class="nn-nav-link" href="{{ url_for('register', role='worker') }}">Become a Pro</a>
+      {% if g.user %}
+        <a class="nn-nav-link" href="{{ url_for('dashboard') }}">My Dashboard</a>
+        {% if g.user.role == 'admin' %}
+          <a class="nn-nav-link" href="{{ url_for('admin') }}">Admin</a>
+        {% endif %}
+        <form class="nn-nav-form" action="{{ url_for('logout') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="nn-nav-btn-text" type="submit">Log out</button>
+        </form>
+      {% else %}
+        <a class="nn-nav-link" href="{{ url_for('customer_login') }}">Customer Login</a>
+        <a class="nn-nav-link" href="{{ url_for('worker_login') }}">Worker Login</a>
+        <a class="nn-nav-cta" href="{{ url_for('register') }}">Get Started</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+{% set service_items = [
+  {'label': 'Plumbing', 'value': 'Plumbing', 'pros': 14, 'icon_class': 'nn-icon-plumbing', 'svg': 'wrench'},
+  {'label': 'Electrical', 'value': 'Electrical', 'pros': 19, 'icon_class': 'nn-icon-electrical', 'svg': 'bolt'},
+  {'label': 'Home Cleaning', 'value': 'Cleaning', 'pros': 22, 'icon_class': 'nn-icon-cleaning', 'svg': 'sparkle'},
+  {'label': 'Painting', 'value': 'Painting', 'pros': 8, 'icon_class': 'nn-icon-painting', 'svg': 'roller'},
+  {'label': 'Carpentry', 'value': 'Carpentry', 'pros': 11, 'icon_class': 'nn-icon-carpentry', 'svg': 'hammer'},
+  {'label': 'Appliance Repair', 'value': 'Appliance Repair', 'pros': 18, 'icon_class': 'nn-icon-appliance', 'svg': 'gear'},
+  {'label': 'Gardening', 'value': 'Gardening', 'pros': 12, 'icon_class': 'nn-icon-gardening', 'svg': 'leaf'},
+  {'label': 'Moving', 'value': 'Moving', 'pros': 9, 'icon_class': 'nn-icon-moving', 'svg': 'truck'}
+] %}
+
+{% macro service_svg(name) -%}
+  {%- if name == 'wrench' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+  {%- elif name == 'bolt' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+  {%- elif name == 'sparkle' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/><path d="M5 3v4M3 5h4"/></svg>
+  {%- elif name == 'roller' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="6" rx="2"/><path d="M17 6h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-7a2 2 0 0 0-2 2v2"/><rect x="8" y="17" width="4" height="5" rx="1"/></svg>
+  {%- elif name == 'hammer' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/></svg>
+  {%- elif name == 'gear' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  {%- elif name == 'leaf' -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+  {%- else -%}
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+  {%- endif -%}
+{%- endmacro %}
+
+<!-- 2. Hero Section -->
+<section class="nn-hero">
+  <div class="nn-container nn-hero-grid">
+    <div class="nn-hero-copy">
+      <div class="nn-eyebrow">
+        <span class="nn-eyebrow-dot" aria-hidden="true"></span>
+        GOOD PEOPLE, CLOSE BY
+      </div>
+
+      <h1 class="nn-hero-title">
+        Your to-do list just met its <span class="nn-accent-word">match.</span>
+      </h1>
+
+      <p class="nn-hero-subtitle">
+        Book trusted, vetted local pros for little fixes and big projects. Right in your neighborhood.
+      </p>
+
+      {% set active_item = namespace(label='All services', svg='sparkle') %}
+      {% for item in service_items %}
+        {% if selected_category and selected_category|lower == item.value|lower %}
+          {% set active_item.label = item.label %}
+          {% set active_item.svg = item.svg %}
+        {% endif %}
+      {% endfor %}
+
+      <form class="nn-search-card" action="{{ url_for('index') }}#pros" method="get" role="search">
+        <input type="hidden" name="category" id="nn-category-input" value="{{ selected_category }}">
+
+        <div class="nn-search-field nn-dropdown" id="nn-service-dropdown">
+          <span class="nn-field-label">What do you need?</span>
+          <div class="nn-field-control">
+            <span class="nn-field-icon nn-field-icon--service" id="nn-selected-icon" aria-hidden="true">
+              {{ service_svg(active_item.svg if selected_category else 'wrench') }}
+            </span>
+            <button type="button" class="nn-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false" id="nn-dropdown-trigger">
+              <span class="nn-dropdown-value {% if not selected_category %}is-placeholder{% endif %}" id="nn-dropdown-value">
+                {{ active_item.label if selected_category else 'What do you need?' }}
+              </span>
+              <svg class="nn-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </button>
+          </div>
+
+          <ul class="nn-dropdown-menu" role="listbox" aria-label="Choose a service">
+            <li role="none">
+              <button type="button" class="nn-dropdown-option" role="option" data-value="" data-label="What do you need?" aria-selected="{{ 'true' if not selected_category else 'false' }}">
+                <span class="nn-dropdown-option-icon nn-icon-cleaning" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </span>
+                <span>All services</span>
+              </button>
+            </li>
+            {% for item in service_items %}
+            <li role="none">
+              <button type="button" class="nn-dropdown-option" role="option" data-value="{{ item.value }}" data-label="{{ item.label }}" aria-selected="{{ 'true' if selected_category|lower == item.value|lower else 'false' }}">
+                <span class="nn-dropdown-option-icon {{ item.icon_class }}" aria-hidden="true">
+                  {{ service_svg(item.svg) }}
+                </span>
+                <span>{{ item.label }}</span>
+                <span class="nn-dropdown-option-count">{{ item.pros }}</span>
+              </button>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <span class="nn-search-divider" aria-hidden="true"></span>
+
+        <div class="nn-search-field">
+          <label class="nn-field-label" for="nn-location-input">Your neighborhood</label>
+          <div class="nn-field-control">
+            <svg class="nn-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+              <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <input class="nn-location-input" id="nn-location-input" name="location" type="text" value="{{ location }}" placeholder="Erode, Tamil Nadu" autocomplete="address-level2">
+          </div>
+        </div>
+
+        <button class="nn-search-submit" type="submit" aria-label="Search local pros">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/>
+            <path d="m13 6 6 6-6 6"/>
+          </svg>
+        </button>
+      </form>
+
+      <div class="nn-trust-line">
+        <svg class="nn-trust-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        </svg>
+        <span><strong>4.9/5</strong> rated by 2,500+ neighbors · <strong>100% verified pros</strong></span>
+      </div>
+    </div>
+
+    <div class="nn-hero-visual">
+      <div class="nn-art-frame">
+        <img src="{{ url_for('static', filename='images/hero-workers.jpg') }}" alt="Three friendly local home service professionals standing in front of cozy neighborhood houses: a plumber with a wrench, an electrician with a helmet, and a gardener with a watering can.">
+      </div>
+
+      <!-- 4 Floating White Pill Badges -->
+      <div class="nn-float-badge nn-badge-1">
+        <span class="nn-badge-icon nn-badge-icon--green" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        </span>
+        Neighbor Approved
+      </div>
+
+      <div class="nn-float-badge nn-badge-2">
+        <span class="nn-badge-icon nn-badge-icon--yellow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        </span>
+        Top Rated
+      </div>
+
+      <div class="nn-float-badge nn-badge-3">
+        <span class="nn-badge-icon nn-badge-icon--orange" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        </span>
+        2.4 km away
+      </div>
+
+      <div class="nn-float-badge nn-badge-4">
+        <span class="nn-badge-icon nn-badge-icon--green" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2h0a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+        </span>
+        Ready to help
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Services Grid (4 cols x 2 rows on desktop) -->
+<section class="nn-section" id="services">
+  <div class="nn-container">
+    <div class="nn-section-head">
+      <div>
+        <div class="nn-section-kicker">Explore services</div>
+        <h2 class="nn-section-title">What can we help with?</h2>
+      </div>
+      <p class="nn-section-sub">Skilled neighborhood professionals ready for quick repairs, deep cleans, and weekend projects.</p>
+    </div>
+
+    <div class="nn-services-grid">
+      {% for item in service_items %}
+      <a class="nn-service-card {% if selected_category|lower == item.value|lower %}is-active{% endif %}" href="{{ url_for('index', category=item.value, location=location) }}#pros">
+        <span class="nn-service-icon {{ item.icon_class }}" aria-hidden="true">
+          {{ service_svg(item.svg) }}
+        </span>
+        <div class="nn-service-body">
+          <h3 class="nn-service-name">{{ item.label }}</h3>
+          <span class="nn-pro-pill">{{ item.pros }} pros</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- 4. Meet your trusted neighbors -->
+<section class="nn-section nn-section--neighbors" id="pros">
+  <div class="nn-container">
+    <div class="nn-section-head">
+      <div>
+        <div class="nn-section-kicker">Vetted &amp; local</div>
+        <h2 class="nn-section-title">
+          {% if is_filtered and selected_category %}
+            {{ 'Home Cleaning' if selected_category|lower == 'cleaning' else selected_category }} pros near you
+          {% elif is_filtered %}
+            Matching neighbors
+          {% else %}
+            Meet your trusted neighbors
+          {% endif %}
+        </h2>
+      </div>
+      {% if is_filtered %}
+        <a class="nn-clear-filter" href="{{ url_for('index') }}#pros">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          Show all featured neighbors
+        </a>
+      {% else %}
+        <p class="nn-section-sub">Background-checked, warmly reviewed, and right around the corner in Erode.</p>
+      {% endif %}
+    </div>
+
+    {% if not is_filtered %}
+      {% set featured_neighbors = [
+        {'key': 'bala', 'name': 'Bala', 'role': 'Plumber', 'rating': '4.9', 'rate': 450, 'availability': 'Available within 2 hrs', 'avatar': 'images/avatar-bala.jpg', 'icon': 'clock', 'cta': 'Book Bala', 'default_skill': 'Plumbing'},
+        {'key': 'ram', 'name': 'Ram', 'role': 'Home Cleaning', 'rating': '4.8', 'rate': 350, 'availability': 'Available today', 'avatar': 'images/avatar-ram.jpg', 'icon': 'check', 'cta': 'Book Ram', 'default_skill': 'Cleaning'},
+        {'key': 'mano', 'name': 'Mano', 'role': 'Carpenter', 'rating': '5.0', 'rate': 550, 'availability': 'Available tomorrow', 'avatar': 'images/avatar-mano.jpg', 'icon': 'calendar', 'cta': 'Book Mano', 'default_skill': 'Carpentry'}
+      ] %}
+      <div class="nn-neighbors-grid">
+        {% for card in featured_neighbors %}
+          {% set db_w = worker_map.get(card.key) %}
+          <article class="nn-neighbor-card">
+            <div class="nn-neighbor-top">
+              <div class="nn-neighbor-identity">
+                <img class="nn-avatar" src="{{ url_for('static', filename=card.avatar) }}" alt="{{ card.name }}, {{ card.role }}">
+                <div>
+                  <h3 class="nn-neighbor-name">
+                    {% if db_w %}
+                      <a href="{{ url_for('worker_detail', worker_id=db_w.id) }}">{{ card.name }}</a>
+                    {% else %}
+                      {{ card.name }}
+                    {% endif %}
+                  </h3>
+                  <span class="nn-neighbor-role">{{ card.role }}</span>
+                </div>
+              </div>
+
+              <div class="nn-neighbor-stats">
+                <div class="nn-rating" aria-label="Rated {{ card.rating }} out of 5">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                  </svg>
+                  <span>{{ card.rating }}</span>
+                </div>
+                <div class="nn-rate">₹{{ card.rate }}<span>/hr</span></div>
+              </div>
+            </div>
+
+            <div class="nn-availability-line">
+              {% if card.icon == 'clock' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              {% elif card.icon == 'check' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              {% else %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              {% endif %}
+              <span>{{ card.availability }}</span>
+            </div>
+
+            {% if g.user and g.user.role == 'customer' and db_w %}
+              <button type="button" class="nn-book-btn" data-book-worker="{{ db_w.id }}" data-worker-name="{{ db_w.name }}" data-skills="{{ db_w.skills or card.default_skill }}" data-rate="{{ card.rate }}" data-category="{{ card.default_skill }}">
+                {{ card.cta }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </button>
+            {% elif not g.user %}
+              <a class="nn-book-btn" href="{{ url_for('customer_login', next=url_for('index') ~ '#pros') }}">
+                {{ card.cta }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </a>
+            {% else %}
+              <a class="nn-book-btn" href="{{ url_for('worker_detail', worker_id=db_w.id) if db_w else url_for('dashboard') }}">
+                {{ card.cta }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </a>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% elif workers %}
+      {% set avatar_lookup = {'bala': 'images/avatar-bala.jpg', 'ram': 'images/avatar-ram.jpg', 'mano': 'images/avatar-mano.jpg'} %}
+      <div class="nn-neighbors-grid">
+        {% for w in workers %}
+          {% set img_path = avatar_lookup.get(w.name|lower) %}
+          {% set role_display = 'Home Cleaning' if (w.category or w.skills) == 'Cleaning' else (w.category or w.skills.split(',')[0].strip() or 'Local Pro') %}
+          <article class="nn-neighbor-card">
+            <div class="nn-neighbor-top">
+              <div class="nn-neighbor-identity">
+                {% if img_path %}
+                  <img class="nn-avatar" src="{{ url_for('static', filename=img_path) }}" alt="{{ w.name }}, {{ role_display }}">
+                {% else %}
+                  <div class="nn-avatar-fallback" aria-hidden="true">{{ w.name[0]|upper }}</div>
+                {% endif %}
+                <div>
+                  <h3 class="nn-neighbor-name"><a href="{{ url_for('worker_detail', worker_id=w.id) }}">{{ w.name }}</a></h3>
+                  <span class="nn-neighbor-role">{{ role_display }}</span>
+                </div>
+              </div>
+
+              <div class="nn-neighbor-stats">
+                <div class="nn-rating">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                  </svg>
+                  <span>{{ '%.1f'|format(w.rating) if w.review_count else '4.9' }}</span>
+                </div>
+                <div class="nn-rate">₹{{ '%.0f'|format(w.rate) }}<span>/hr</span></div>
+              </div>
+            </div>
+
+            <div class="nn-availability-line {% if not (w.available and w.has_slots) %}is-muted{% endif %}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>{{ 'Available today' if w.available and w.has_slots else 'Check open slots' }}</span>
+            </div>
+
+            {% if g.user and g.user.role == 'customer' %}
+              <button type="button" class="nn-book-btn" data-book-worker="{{ w.id }}" data-worker-name="{{ w.name }}" data-skills="{{ w.skills }}" data-rate="{{ w.rate }}" data-category="{{ selected_category }}">
+                Book {{ w.name.split(' ')[0] }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </button>
+            {% elif not g.user %}
+              <a class="nn-book-btn" href="{{ url_for('customer_login', next=url_for('index', category=selected_category, location=location) ~ '#pros') }}">
+                Book {{ w.name.split(' ')[0] }}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </a>
+            {% else %}
+              <a class="nn-book-btn" href="{{ url_for('worker_detail', worker_id=w.id) }}">
+                View profile
+              </a>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="nn-empty">
+        <h3>No pros found for that search yet</h3>
+        <p>Try another service category or clear your neighborhood filter to meet our available pros nearby.</p>
+        <a class="nn-nav-cta" href="{{ url_for('index') }}#pros">Show featured neighbors</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Booking Modal -->
+<div class="modal-backdrop" id="book-modal" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+  <div class="modal">
+    <button class="modal-close" type="button" data-close aria-label="Close booking dialog">×</button>
+    <div class="nn-section-kicker">Quick booking</div>
+    <h2 id="modal-heading">Book <em id="modal-worker">your pro</em></h2>
+    <p class="muted">Pick an open slot and share a quick note about the job.</p>
+    <form id="booking-form" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Service category<select name="category" id="booking-category" required></select></label>
+      <label>Published slots<select id="published-slots"><option value="">Choose an open slot</option></select></label>
+      <label>Job details<textarea name="details" required maxlength="1000" placeholder="What needs a hand?"></textarea></label>
+      <div class="form-row">
+        <label>Date<input type="date" name="service_date" min="{{ today if today else '' }}" required></label>
+        <label>Start time<input type="time" name="service_time" required></label>
+      </div>
+      <label>Estimated duration (hours)<input name="duration_hours" type="number" min="0.5" max="12" step="0.5" value="1" required></label>
+      <div class="estimate-box" id="cost-estimate" aria-live="polite"></div>
+      <label>Service address<input name="address" required maxlength="300" placeholder="Street, Erode, Tamil Nadu" value="{{ g.user.location if g.user and g.user.role=='customer' else '' }}"></label>
+      <button class="nn-book-btn" type="submit">Request booking</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block footer %}
+<footer class="nn-footer">
+  <div class="nn-container nn-footer-wrap">
+    <a class="nn-logo" href="{{ url_for('index') }}">
+      <span class="nn-logo-mark" aria-hidden="true">n</span>
+      <span class="nn-logo-text">near&amp;now</span>
+    </a>
+    <div class="nn-footer-links">
+      <a href="#services">Explore Services</a>
+      <a href="{{ url_for('register', role='worker') }}">Become a Pro</a>
+      <a href="{{ url_for('customer_login') }}">Customer Login</a>
+      <a href="{{ url_for('worker_login') }}">Worker Login</a>
+    </div>
+    <span class="nn-footer-note">© 2026 near&amp;now · Erode, Tamil Nadu</span>
+  </div>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // Mobile navbar toggle
+  const menuBtn = document.getElementById('nn-menu-toggle');
+  const mainNav = document.getElementById('nn-main-nav');
+  if (menuBtn && mainNav) {
+    menuBtn.addEventListener('click', () => {
+      const open = mainNav.classList.toggle('is-open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+    });
+    mainNav.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        mainNav.classList.remove('is-open');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
+  // Custom service dropdown with icons
+  const dropdown = document.getElementById('nn-service-dropdown');
+  const trigger = document.getElementById('nn-dropdown-trigger');
+  const valueEl = document.getElementById('nn-dropdown-value');
+  const hiddenInput = document.getElementById('nn-category-input');
+  const iconSlot = document.getElementById('nn-selected-icon');
+
+  if (dropdown && trigger && hiddenInput) {
+    const closeMenu = () => {
+      dropdown.classList.remove('is-open');
+      trigger.setAttribute('aria-expanded', 'false');
+    };
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !dropdown.classList.contains('is-open');
+      dropdown.classList.toggle('is-open', willOpen);
+      trigger.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    dropdown.querySelectorAll('.nn-dropdown-option').forEach(opt => {
+      opt.addEventListener('click', () => {
+        const val = opt.dataset.value || '';
+        const label = opt.dataset.label || 'What do you need?';
+        hiddenInput.value = val;
+        valueEl.textContent = label;
+        valueEl.classList.toggle('is-placeholder', !val);
+
+        const optSvg = opt.querySelector('svg');
+        if (optSvg && iconSlot) {
+          iconSlot.innerHTML = optSvg.outerHTML;
+        }
+
+        dropdown.querySelectorAll('.nn-dropdown-option').forEach(o => {
+          o.setAttribute('aria-selected', String(o === opt));
+        });
+        closeMenu();
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!dropdown.contains(e.target)) closeMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMenu();
+    });
+  }
+});
+</script>
+{% endblock %}

@@ -155,19 +155,37 @@ def otp_active(booking):
     return bool(booking['otp_nonce'] and booking['otp_expires'] and
                 datetime.fromisoformat(booking['otp_expires']) > datetime.now(timezone.utc) and booking['otp_attempts'] < 5)
 
-@app.route('/')
+@app.route('/welcome')
 def welcome():
     return render_template('welcome.html')
 
+@app.route('/')
 @app.route('/services')
 def index():
-    category=request.args.get('category','').strip(); location=request.args.get('location','').strip()
+    category=request.args.get('category','').strip()
+    raw_location=request.args.get('location','').strip()
+    display_location=raw_location or 'Erode, Tamil Nadu'
+    filter_location='' if raw_location.lower() in ('', 'erode, tamil nadu', 'erode') else raw_location
     day=request.args.get('day',''); time=request.args.get('time',''); exclude=request.args.get('exclude',type=int)
-    workers=worker_card_query(category,location)
+    is_filtered=bool(category or filter_location or day or time or exclude)
+    workers=worker_card_query(category,filter_location)
     if exclude: workers=[w for w in workers if w['id']!=exclude]
     if day and time and valid_day(day) and valid_time(time):
         workers=[w for w in workers if w['available'] and slot_fits(w['id'],day,time,1)]
-    return render_template('index.html', categories=CATEGORIES, workers=workers, selected_category=category, location=location, selected_day=day, selected_time=time)
+    all_workers=worker_card_query()
+    worker_map={w['name'].lower(): w for w in all_workers}
+    return render_template(
+        'index.html',
+        categories=CATEGORIES,
+        workers=workers,
+        worker_map=worker_map,
+        selected_category=category,
+        location=display_location,
+        raw_location=raw_location,
+        selected_day=day,
+        selected_time=time,
+        is_filtered=is_filtered,
+    )
 
 def slot_fits(worker_id, day, time, duration):
     start=datetime.fromisoformat(day+'T'+time); end=start+timedelta(hours=duration)
