@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import tempfile
 import calendar
 import hashlib
 import hmac
@@ -23,8 +24,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 app = Flask(__name__)
 IS_VERCEL = bool(os.environ.get('VERCEL'))
 USE_DEMO_DATABASE = os.environ.get('USE_DEMO_DATABASE', '1' if IS_VERCEL else '0') == '1'
-default_database = '/tmp/hyperlocal.db' if IS_VERCEL else os.path.join(app.root_path, 'instance', 'hyperlocal.db')
-app.config.update(SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32), DATABASE=os.environ.get('DATABASE_PATH') or default_database)
+# Vercel's deployment bundle is read-only. Keep the mutable SQLite copy under
+# /tmp even if DATABASE_PATH was configured for a local/persistent-disk host.
+default_database = os.path.join(tempfile.gettempdir(), 'hyperlocal.db') if IS_VERCEL else os.path.join(app.root_path, 'instance', 'hyperlocal.db')
+database_path = default_database if IS_VERCEL else (os.environ.get('DATABASE_PATH') or default_database)
+app.config.update(SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32), DATABASE=database_path)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', MAX_CONTENT_LENGTH=64 * 1024)
 app.config['PERMANENT_SESSION_LIFETIME']=timedelta(days=30)
 app.config['BABEL_DEFAULT_LOCALE']='en'
@@ -520,7 +524,7 @@ def forbidden(_): return render_template('error.html',code=403,message='You do n
 def not_found(_): return render_template('error.html',code=404,message='We could not find that page.'),404
 
 def sync_demo_workers():
-    """Refresh only the named sample profiles when the host opts in."""
+    """Add missing sample profiles without changing any existing account."""
     demo_path=os.path.join(app.root_path,'database','demo.sqlite3')
     if not os.path.isfile(demo_path) or os.path.abspath(demo_path)==os.path.abspath(app.config['DATABASE']): return
     source=sqlite3.connect(f'file:{demo_path.replace(chr(92), "/")}?mode=ro',uri=True)
@@ -533,23 +537,19 @@ def sync_demo_workers():
         conn=db()
         for row in rows:
             if row['email'] not in allowed: continue
-            existing=conn.execute('SELECT id,role FROM users WHERE email=?',(row['email'],)).fetchone()
-            if existing and existing['role']!='worker': continue
-            if existing:
-                worker_id=existing['id']
-                conn.execute('UPDATE users SET name=?,location=?,bio=? WHERE id=?',(row['name'],row['location'],row['bio'],worker_id))
-            else:
-                cur=conn.execute("INSERT INTO users(name,email,password,role,phone,location,bio) VALUES(?,?,?,'worker',?,?,?)",
-                                 (row['name'],row['email'],row['password'],row['phone'],row['location'],row['bio']))
-                worker_id=cur.lastrowid
-                for slot in source.execute('SELECT day,start_time,end_time FROM availability WHERE worker_id=? AND day>=?',(row['source_id'],date.today().isoformat())):
-                    conn.execute('INSERT INTO availability(worker_id,day,start_time,end_time) VALUES(?,?,?,?)',
-                                 (worker_id,slot['day'],slot['start_time'],slot['end_time']))
+            # Do not adopt or overwrite an account that happens to use a demo
+            # email address. This also makes repeated cold starts idempotent.
+            existing=conn.execute('SELECT id FROM users WHERE lower(email)=lower(?)',(row['email'],)).fetchone()
+            if existing: continue
+            cur=conn.execute("INSERT INTO users(name,email,password,role,phone,location,bio) VALUES(?,?,?,'worker',?,?,?)",
+                             (row['name'],row['email'],row['password'],row['phone'],row['location'],row['bio']))
+            worker_id=cur.lastrowid
             conn.execute('''INSERT INTO worker_profiles(user_id,skills,rate,available,category,experience,qualification,profile_photo)
-              VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET skills=excluded.skills,rate=excluded.rate,
-              available=excluded.available,category=excluded.category,experience=excluded.experience,
-              qualification=excluded.qualification,profile_photo=excluded.profile_photo''',
+              VALUES(?,?,?,?,?,?,?,?)''',
               (worker_id,row['skills'],row['rate'],row['available'],row['category'],row['experience'],row['qualification'],row['profile_photo']))
+            for slot in source.execute('SELECT day,start_time,end_time FROM availability WHERE worker_id=? AND day>=?',(row['source_id'],date.today().isoformat())):
+                conn.execute('INSERT INTO availability(worker_id,day,start_time,end_time) VALUES(?,?,?,?)',
+                             (worker_id,slot['day'],slot['start_time'],slot['end_time']))
         conn.commit()
     finally: source.close()
 

@@ -1,14 +1,31 @@
 # Hyperlocal Service Booking and Smart Worker Recommendation with Real-Time Chat
 
-## Shared demo database
+## Vercel deployment and demo workers
 
-On Vercel, the app defaults to `/tmp/hyperlocal.db` and loads the named sample workers from `database/demo.sqlite3` on startup. Other hosts can enable this with `USE_DEMO_DATABASE=1`. Set `USE_DEMO_DATABASE=0` to disable it. Sample profile changes are overwritten on startup while this setting is enabled.
+`vercel.json` routes requests to `api/index.py`. Its Python build explicitly includes `database/demo.sqlite3`; `app.py` creates the writable runtime database at `/tmp/hyperlocal.db` and copies in any missing sample workers during startup. Vercel ignores `DATABASE_PATH` so a stale path cannot send SQLite writes to the read-only deployment bundle. `USE_DEMO_DATABASE=0` disables sample loading; leave it unset or set it to `1` to show the demo profiles. The importer adds missing records only and never changes any account already in the runtime database.
 
-Vercel temporary storage can disappear or differ between function instances. It is suitable for displaying demo profiles, but bookings, accounts and chat require a persistent database and a deployment architecture that supports it. For persistent SQLite, use a host with a persistent disk and set `DATABASE_PATH` to a file on that disk.
+The checked-in demo database has Bala, Sarathi, Ram, Mano, Pradeep, Roshan, Abi, Dharan, Dharshine, and Karthi. It is safe to include because it is sample-only and is tracked by Git. `.gitignore` excludes `instance/`, which is for local private data. There is no `.vercelignore` file; do not add one that excludes `database/demo.sqlite3`.
 
-The demo database includes a default local administrator account. Use a separate database and configure your administrator credentials for a public production deployment.
+Deploy from the repository root:
 
-`database/demo.sqlite3` contains the schema and ten sample workers. The local `instance/` folder remains ignored because it may contain private account and booking records. The demo database can be regenerated with `python create_demo_database.py` when the destination does not already exist.
+1. Push the project files to the `main` branch of `balasuresh0807-png/HYPERLOCAL_SERVICE_BOOKING` (commands below).
+2. In Vercel, import that GitHub repository, set the project Root Directory to the repository root, and keep the detected Python build settings. The repository's `vercel.json` supplies the function and static routes.
+3. In Vercel Project Settings → Environment Variables, set a long random `SECRET_KEY`. Do not set `DATABASE_PATH` on Vercel. Leave `USE_DEMO_DATABASE` unset (or set it to `1`) to show the sample profiles. Redeploy after changing environment variables.
+4. Open the deployment's `/services` page and clear any service or location filters to see all sample workers.
+
+From PowerShell at the repository root, publish this fix with:
+
+```powershell
+git add app.py vercel.json README.md
+git commit -m "Fix Vercel worker demo deployment"
+git push origin main
+```
+
+For a CLI deployment after connecting the project with `vercel link`, run `vercel --prod` from the repository root. Vercel's Git integration will also deploy automatically after the push.
+
+Vercel function `/tmp` storage is temporary, private to a function instance, and can reset or differ between instances. The sample profiles are recopied at cold start, so they are suitable as display data. Accounts, bookings, availability changes, messages, and reviews stored in this SQLite file are not durable or reliably shared. For durable data, use a managed database such as Neon/Postgres, Supabase Postgres, or Turso/libSQL and adapt the app's database layer; alternatively host the existing SQLite app on a service with a persistent disk and set `DATABASE_PATH` there. The current Vercel deployment is a demo, not a reliable booking system.
+
+The demo database includes a default local administrator account. Do not use the demo database as a production account store; set a strong `SECRET_KEY` and use a separate persistent database before accepting real users or bookings. The demo database can be regenerated with `python create_demo_database.py` when the destination does not already exist.
 
 To use the demo in PowerShell, copy it to a new local database before starting Flask. If `instance/hyperlocal.db` already exists, keep it or back it up first.
 
@@ -22,7 +39,7 @@ python app.py
 
 ## Homepage languages
 
-To populate the sample worker listings, run `python seed_workers.py` after installing dependencies. This adds Bala, Sarathi, Ram, Mano, Pradeep, Roshan, Abi, Dharan, Dharshine, and Karthi without duplicating existing demo records. Their example data is intended for local demonstrations.
+To populate sample workers in a local database, run `python seed_workers.py` after installing dependencies. Vercel loads its deployment copy automatically; no database command is needed there.
 
 Use the Language menu to choose English, Tamil, Hindi, or Malayalam. Flask-Babel selects the locale from the session or browser preferences. Homepage and navigation translations are in `translations.py`. Other screens retain English text where translations have not been added.
 
