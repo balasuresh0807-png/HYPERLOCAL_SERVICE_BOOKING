@@ -35,6 +35,8 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body.nn-body {
@@ -45,6 +47,7 @@ body.nn-body {
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
   overflow-x: clip;
 }
 
@@ -200,6 +203,7 @@ body.nn-body {
    =========================== */
 .nn-hero {
   padding: 58px 0 66px;
+  overflow-x: clip;
 }
 
 .nn-hero-grid {
@@ -1237,6 +1241,10 @@ body.nn-body {
     height: 48px;
   }
 
+  .nn-hero-visual {
+    padding: 12px 4px;
+  }
+
   .nn-float-badge {
     padding: 7px 11px;
     font-size: 11.5px;
@@ -1248,10 +1256,10 @@ body.nn-body {
     height: 20px;
   }
 
-  .nn-badge-1 { top: 2px; left: -2px; }
-  .nn-badge-2 { top: 8%; right: -2px; }
-  .nn-badge-3 { bottom: 12%; left: -2px; }
-  .nn-badge-4 { bottom: 0; right: 2px; }
+  .nn-badge-1 { top: 4px; left: 4px; }
+  .nn-badge-2 { top: 8%; right: 4px; }
+  .nn-badge-3 { bottom: 10%; left: 4px; }
+  .nn-badge-4 { bottom: 4px; right: 4px; }
 
   .nn-section {
     padding: 48px 0;
@@ -1292,6 +1300,133 @@ body.nn-body {
 
   .nn-body .form-row {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .nn-container {
+    width: calc(100% - 28px);
+  }
+
+  .nn-nav-wrap {
+    height: 64px;
+  }
+
+  .nn-nav {
+    top: 64px;
+    padding: 14px 16px 18px;
+  }
+
+  .nn-logo-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
+  }
+
+  .nn-logo-text {
+    font-size: 19px;
+  }
+
+  .nn-hero {
+    padding: 26px 0 38px;
+  }
+
+  .nn-hero-title {
+    font-size: clamp(32px, 8.8vw, 40px);
+    line-height: 1.09;
+    margin-bottom: 14px;
+  }
+
+  .nn-hero-subtitle {
+    font-size: 15px;
+    margin-bottom: 22px;
+  }
+
+  .nn-trust-line {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  .nn-hero-visual {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px 0 0;
+  }
+
+  .nn-art-frame {
+    grid-column: 1 / -1;
+    border-radius: 22px;
+  }
+
+  .nn-float-badge {
+    position: static;
+    animation: none;
+    justify-content: flex-start;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    white-space: normal;
+    line-height: 1.25;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .nn-services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .nn-service-card {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .nn-service-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  .nn-service-name {
+    font-size: 14.5px;
+  }
+
+  .nn-neighbor-card {
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .nn-neighbor-top {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .nn-avatar,
+  .nn-avatar-fallback {
+    width: 52px;
+    height: 52px;
+  }
+
+  .nn-neighbor-name {
+    font-size: 17px;
+  }
+
+  .nn-rate {
+    font-size: 16px;
+  }
+
+  .nn-footer {
+    padding: 22px 0;
+  }
+
+  .nn-footer-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .nn-footer-links {
+    flex-wrap: wrap;
+    gap: 14px;
   }
 }
 

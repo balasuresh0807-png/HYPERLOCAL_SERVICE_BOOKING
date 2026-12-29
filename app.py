@@ -264,6 +264,14 @@ def reset_serializer():
 def password_version(user):
     return hashlib.sha256(user['password'].encode()).hexdigest()
 
+def public_base_url():
+    configured=os.environ.get('PUBLIC_BASE_URL','').strip().rstrip('/')
+    if configured: return configured
+    root=request.url_root.rstrip('/')
+    if IS_VERCEL and root.startswith('http://'):
+        root='https://'+root[len('http://'):]
+    return root
+
 @app.route('/forgot-password',methods=['GET','POST'])
 def forgot_password():
     if request.method=='POST':
@@ -274,7 +282,7 @@ def forgot_password():
             user=db().execute('SELECT * FROM users WHERE email=?',(email,)).fetchone()
             if user:
                 token=reset_serializer().dumps({'id':user['id'],'version':password_version(user)})
-                base=os.environ.get('PUBLIC_BASE_URL','http://127.0.0.1:5000').rstrip('/')
+                base=public_base_url()
                 mail=EmailMessage(); mail['Subject']='Reset your Near & Now password'; mail['From']=os.environ['MAIL_FROM']; mail['To']=user['email']
                 mail.set_content('Reset your password within 30 minutes: '+base+url_for('reset_password',token=token))
                 try:
@@ -311,7 +319,7 @@ def google_start():
     return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+urllib.parse.urlencode(params))
 
 def google_callback_url():
-    return os.environ.get('PUBLIC_BASE_URL','http://127.0.0.1:5000').rstrip('/')+url_for('google_callback')
+    return public_base_url()+url_for('google_callback')
 
 @app.route('/auth/google/callback')
 def google_callback():
