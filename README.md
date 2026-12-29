@@ -2,7 +2,9 @@
 
 ## Shared demo database
 
-For a hosted demo, set `USE_DEMO_DATABASE=1` in your hosting environment and redeploy. Flask copies `database/demo.sqlite3` if the database does not exist, then refreshes the named sample worker profiles on startup. Existing bookings and other accounts are retained. Changes to sample profiles are overwritten on restart while this setting is enabled. Use a persistent disk for `DATABASE_PATH` when supported.
+On Vercel, the app defaults to `/tmp/hyperlocal.db` and loads the named sample workers from `database/demo.sqlite3` on startup. Other hosts can enable this with `USE_DEMO_DATABASE=1`. Set `USE_DEMO_DATABASE=0` to disable it. Sample profile changes are overwritten on startup while this setting is enabled.
+
+Vercel temporary storage can disappear or differ between function instances. It is suitable for displaying demo profiles, but bookings, accounts and chat require a persistent database and a deployment architecture that supports it. For persistent SQLite, use a host with a persistent disk and set `DATABASE_PATH` to a file on that disk.
 
 The demo database includes a default local administrator account. Use a separate database and configure your administrator credentials for a public production deployment.
 
